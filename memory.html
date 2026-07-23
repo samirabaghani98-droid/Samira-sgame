@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بازی حافظه</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f3f7ff;
+      margin: 0;
+      padding: 20px;
+      color: #1f2d3d;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    #message {
+      min-height: 32px;
+      margin: 10px 0 20px;
+      font-size: 18px;
+      color: #0b5cad;
+    }
+
+    .controls {
+      margin: 20px 0;
+    }
+
+    .controls button {
+      margin: 5px;
+      padding: 10px 18px;
+      font-size: 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #2d7ef7;
+      color: white;
+      cursor: pointer;
+    }
+
+    .controls button:hover {
+      background: #1f68d1;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .card {
+      width: 90px;
+      height: 90px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      user-select: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .hidden {
+      background: #84b7ff;
+      color: transparent;
+    }
+
+    .revealed {
+      background: white;
+      color: #111;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+
+    .matched {
+      background: #9be29b;
+      color: #111;
+      cursor: default;
+    }
+
+    .wrong {
+      background: #ff9e9e;
+      color: #111;
+    }
+
+    .designer {
+        margin-top: 30px;
+        font-size: 14px;
+        color: #777;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>بازی حافظه</h1>
+  <div id="message">یک مرحله را انتخاب کن</div>
+
+  <div class="controls" id="controls"></div>
+  <div class="grid" id="grid"></div>
+  <div class="designer">طراح: سمیرا باغانی</div>
+
+  <script>
+    const levels = {
+      1: { pairs: 3, cols: 3, symbols: ["🍎", "🍌", "🍇"] },
+      2: { pairs: 4, cols: 4, symbols: ["🚗", "🚀", "🐶", "⭐"] },
+      3: { pairs: 6, cols: 4, symbols: ["🍎", "🍌", "🍇", "🚗", "🚀", "🐶"] }
+    };
+
+    let currentLevel = 1;
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let matchedPairs = 0;
+
+    const grid = document.getElementById("grid");
+    const controls = document.getElementById("controls");
+    const message = document.getElementById("message");
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function createButtons() {
+      controls.innerHTML = "";
+
+      const b1 = document.createElement("button");
+      b1.textContent = "مرحله 1";
+      b1.onclick = function () { startLevel(1); };
+      controls.appendChild(b1);
+
+      const b2 = document.createElement("button");
+      b2.textContent = "مرحله 2";
+      b2.onclick = function () { startLevel(2); };
+      controls.appendChild(b2);
+
+      const b3 = document.createElement("button");
+      b3.textContent = "مرحله 3";
+      b3.onclick = function () { startLevel(3); };
+      controls.appendChild(b3);
+
+      const br = document.createElement("button");
+      br.textContent = "شروع مجدد";
+      br.onclick = function () { startLevel(currentLevel); };
+      controls.appendChild(br);
+    }
+
+    function startLevel(level) {
+      currentLevel = level;
+      matchedPairs = 0;
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+
+      const config = levels[level];
+      const deck = [];
+
+      for (let i = 0; i < config.symbols.length; i++) {
+        deck.push(config.symbols[i]);
+        deck.push(config.symbols[i]);
+      }
+
+      shuffle(deck);
+
+      grid.innerHTML = "";
+      grid.style.gridTemplateColumns = "repeat(" + config.cols + ", 90px)";
+for (let i = 0; i < deck.length; i++) {
+        const card = document.createElement("div");
+        card.className = "card hidden";
+        card.textContent = deck[i];
+        card.dataset.symbol = deck[i];
+        card.addEventListener("click", onCardClick);
+        grid.appendChild(card);
+      }
+
+      message.textContent = "مرحله " + level + " شروع شد";
+
+      const cards = document.querySelectorAll(".card");
+
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].classList.remove("hidden");
+        cards[i].classList.add("revealed");
+      }
+
+      setTimeout(function () {
+        for (let i = 0; i < cards.length; i++) {
+          if (!cards[i].classList.contains("matched")) {
+            cards[i].classList.remove("revealed");
+            cards[i].classList.add("hidden");
+          }
+        }
+        message.textContent = "حالا کارت‌ها را باز کن";
+      }, 2000);
+    }
+
+    function onCardClick(e) {
+      const card = e.currentTarget;
+
+      if (lockBoard) return;
+      if (card.classList.contains("matched")) return;
+      if (card === firstCard) return;
+
+      card.classList.remove("hidden");
+      card.classList.add("revealed");
+
+      if (firstCard === null) {
+        firstCard = card;
+        return;
+      }
+
+      secondCard = card;
+      lockBoard = true;
+
+      if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+        matchedPairs++;
+
+        firstCard = null;
+        secondCard = null;
+        lockBoard = false;
+
+        if (matchedPairs === levels[currentLevel].pairs) {
+          message.textContent = "تبریک! مرحله " + currentLevel + " تمام شد";
+        } else {
+          message.textContent = "آفرین! جفت درست بود";
+        }
+      } else {
+        firstCard.classList.add("wrong");
+        secondCard.classList.add("wrong");
+        message.textContent = "اشتباه بود";
+
+        setTimeout(function () {
+          firstCard.classList.remove("revealed", "wrong");
+          secondCard.classList.remove("revealed", "wrong");
+          firstCard.classList.add("hidden");
+          secondCard.classList.add("hidden");
+          firstCard = null;
+          secondCard = null;
+          lockBoard = false;
+        }, 800);
+      }
+    }
+
+    createButtons();
+    startLevel(1);
+  </script>
+
+</body>
+</html>
